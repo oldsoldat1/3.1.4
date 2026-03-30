@@ -1,6 +1,7 @@
 package org.spring.rest.kata_rest.services;
 
 import org.spring.rest.kata_rest.dao.UserDao;
+import org.spring.rest.kata_rest.entity.Role;
 import org.spring.rest.kata_rest.entity.User;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +60,11 @@ public class UserServicesImpl implements UserServices {
             throw new UsernameNotFoundException("User not found with email: " + email);
         }
         return user;
+    }
+
+    @Override
+    public Role findRoleByName(String name) {
+        return userDao.findRoleByName(name);
     }
 
 }

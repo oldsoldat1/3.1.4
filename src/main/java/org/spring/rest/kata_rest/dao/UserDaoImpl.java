@@ -1,5 +1,6 @@
 package org.spring.rest.kata_rest.dao;
 
+import org.spring.rest.kata_rest.entity.Role;
 import org.spring.rest.kata_rest.entity.User;
 import org.springframework.stereotype.Repository;
 
@@ -45,6 +46,17 @@ public class UserDaoImpl implements UserDao {
     public User findByEmail(String email) {
         try {
             return entityManager.createQuery("SELECT u FROM User u WHERE u.email = :email", User.class).setParameter("email", email).getSingleResult();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Override
+    public Role findRoleByName(String name) {
+        try {
+            return entityManager.createQuery("SELECT r FROM Role r WHERE r.name = :name", Role.class)
+                    .setParameter("name", name)
+                    .getSingleResult();
         } catch (Exception e) {
             return null;
         }

@@ -24,6 +24,10 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
+
+        Role adminRole = new Role("ADMIN");
+        Role userRole = new Role("USER");
+
         if (userServices.findByEmail("admin@mail.com") == null) {
             User admin = new User();
             admin.setEmail("admin@mail.com");
@@ -35,11 +39,26 @@ public class DataInitializer implements CommandLineRunner {
 
             Set<Role> roles = new HashSet<>();
             roles.add(new Role("ADMIN"));
-            roles.add(new Role("USER"));
             admin.setRoles(roles);
 
             userServices.addUser(admin);
 
+        }
+        if (userServices.findByEmail("user@mail.com") == null) {
+            User user = new User();
+            user.setEmail("user@mail.com");
+            user.setPassword(passwordEncoder.encode("user"));
+            user.setFirstNameUser("John");
+            user.setSecondNameUser("Doe");
+            user.setPhoneNumberUser("22222222222");
+            user.setAge(25);
+
+            Set<Role> roles = new HashSet<>();
+            roles.add(userRole);
+            user.setRoles(roles);
+
+            userServices.addUser(user);
+            System.out.println("Regular user created: user@mail.com");
         }
     }
 }

@@ -17,7 +17,7 @@ public class SuccessUserHandler implements AuthenticationSuccessHandler {
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException, ServletException {
 
-            response.sendRedirect("/admin");
 
+        response.sendRedirect("/admin-panel");
     }
 }

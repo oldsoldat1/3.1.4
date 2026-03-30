@@ -1,5 +1,6 @@
 package org.spring.rest.kata_rest.services;
 
+import org.spring.rest.kata_rest.entity.Role;
 import org.spring.rest.kata_rest.entity.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
@@ -18,5 +19,9 @@ public interface UserServices extends UserDetailsService {
     List<User> getAllUsers();
 
     User findByEmail(String email);
+
+    Role findRoleByName(String name);
+
+
 
 }

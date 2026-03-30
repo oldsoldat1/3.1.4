@@ -1,21 +1,33 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
     <link rel="icon" href="/icons/Spring_Boot.svg.png" type="image/png">
     <title>User Management</title>
+    <style>
+        /* Плавное появление/исчезновение */
+        .admin-only {
+            transition: all 0.3s ease;
+        }
+
+        /* Стили для активной вкладки */
+        .list-group-item.active {
+            background-color: #007bff;
+            border-color: #007bff;
+        }
+    </style>
+
 </head>
 <body>
 <div class="container-fluid">
     <nav class="navbar navbar-light bg-dark text-light">
         <a class="navbar-brand text-white">
-            <span sec:authentication="name"></span> with roles:
-            <span th:each="role : ${#authentication.getAuthorities()}" th:text="${role.authority} + ' '"></span>
+            <span id="currentUsername"></span> with roles:
+            <span id="currentUserRoles"></span>
         </a>
-        <form th:action="@{/logout}" method="post" class="form-inline">
+        <form id="logoutForm" method="post" class="form-inline">
             <button class="btn btn-outline-dark my-2 my-sm-0 text-white-50" type="submit">Logout</button>
         </form>
     </nav>
@@ -26,36 +38,26 @@
         <div class="col-2">
             <div class="list-group" id="list-tab" role="tablist">
                 <!-- Вкладка Admin - только для администраторов -->
-                <a sec:authorize="hasAuthority('ADMIN')"
-                   class="list-group-item list-group-item-action active"
+                <a class="list-group-item list-group-item-action admin-only"
                    id="list-admin-list"
                    data-toggle="list"
                    href="#list-admin"
                    role="tab">Admin</a>
 
-                <!-- Вкладка User - для всех, но активна только если нет прав ADMIN -->
-                <a sec:authorize="hasAuthority('ADMIN')"
-                   class="list-group-item list-group-item-action"
+                <a class="list-group-item list-group-item-action"
                    id="list-user-list"
                    data-toggle="list"
                    href="#list-user"
                    role="tab">User</a>
 
-                <!-- Для обычных пользователей (без ADMIN) показываем только User и делаем активной -->
-                <a sec:authorize="!hasAuthority('ADMIN')"
-                   class="list-group-item list-group-item-action active"
-                   id="list-user-list-simple"
-                   data-toggle="list"
-                   href="#list-user"
-                   role="tab">User</a>
+
             </div>
         </div>
         <div class="col-10 bg-light min-vh-100">
             <div class="tab-content" id="nav-tabContent">
 
                 <!-- Панель ADMIN (только для администраторов) -->
-                <div sec:authorize="hasAuthority('ADMIN')"
-                     class="tab-pane fade show active"
+                <div class="tab-pane fade admin-only"
                      id="list-admin"
                      role="tabpanel">
                     <p class="h1">Admin panel</p>
@@ -87,47 +89,9 @@
                                     <th scope="col">Delete</th>
                                 </tr>
                                 </thead>
-                                <tbody>
-                                <tr th:each="user : ${listUser}">
-                                    <th scope="row" th:text="${user.id}">1</th>
-                                    <td th:text="${user.firstNameUser}">First Name</td>
-                                    <td th:text="${user.secondNameUser}">Last Name</td>
-                                    <td th:text="${user.email}">Email</td>
-                                    <td th:text="${user.phoneNumberUser}">Phone</td>
-                                    <td th:text="${user.age}">Age</td>
-                                    <td>
-                                        <span th:each="role : ${user.roles}" th:text="${role.name} + ' '"></span>
-                                    </td>
-                                    <td>
-                                        <button type="button"
-                                                class="btn btn-sm btn-info edit-btn"
-                                                data-toggle="modal"
-                                                data-target="#editUserModal"
-                                                th:data-user-id="${user.id}"
-                                                th:data-email="${user.email}"
-                                                th:data-firstname="${user.firstNameUser}"
-                                                th:data-lastname="${user.secondNameUser}"
-                                                th:data-phone="${user.phoneNumberUser}"
-                                                th:data-age="${user.age}"
-                                                th:data-roles="${user.roles}">
-                                            Edit
-                                        </button>
-                                    </td>
-                                    <td>
-                                        <button type="button"
-                                                class="btn btn-sm btn-danger delete-btn"
-                                                data-toggle="modal"
-                                                data-target="#deleteUserModal"
-                                                th:data-user-id="${user.id}"
-                                                th:data-email="${user.email}"
-                                                th:data-firstname="${user.firstNameUser}"
-                                                th:data-lastname="${user.secondNameUser}"
-                                                th:data-phone="${user.phoneNumberUser}"
-                                                th:data-age="${user.age}"
-                                                th:data-roles="${user.roles}">
-                                            Delete
-                                        </button>
-                                    </td>
+                                <tbody id="usersTableBody">
+                                <tr>
+                                    <td colspan="9" class="text-center">Loading users...</td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -136,35 +100,35 @@
                         <!-- Вкладка добавления пользователя -->
                         <div class="tab-pane fade" id="profile" role="tabpanel">
                             <p class="h3 mt-2">Add new user</p>
-                            <form th:action="@{/admin/add}" th:object="${user}" method="post">
+                            <form id="addUserForm">
                                 <div class="form-row">
                                     <div class="form-group col-md-5">
                                         <label for="firstNameUser">First name</label>
-                                        <input type="text" class="form-control" id="firstNameUser" th:field="*{firstNameUser}" placeholder="Ivan" required>
+                                        <input type="text" class="form-control" id="firstNameUser" name="firstNameUser" placeholder="Ivan" required>
                                     </div>
                                     <div class="form-group col-md-5">
                                         <label for="secondNameUser">Last name</label>
-                                        <input type="text" class="form-control" id="secondNameUser" th:field="*{secondNameUser}" placeholder="Ivanov" required>
+                                        <input type="text" class="form-control" id="secondNameUser" name="secondNameUser" placeholder="Ivanov" required>
                                     </div>
                                     <div class="form-group col-md-2">
                                         <label for="age">Age</label>
-                                        <input type="number" class="form-control" id="age" th:field="*{age}" min="1" max="120" required>
+                                        <input type="number" class="form-control" id="age" name="age" min="1" max="120" required>
                                     </div>
                                 </div>
                                 <div class="form-row">
                                     <div class="form-group col-md-5">
                                         <label for="email">Email (login)</label>
-                                        <input type="email" class="form-control" id="email" th:field="*{email}" placeholder="user@mail.com" required>
+                                        <input type="email" class="form-control" id="email" name="email" placeholder="user@mail.com" required>
                                     </div>
                                     <div class="form-group col-md-5">
                                         <label for="phoneNumberUser">Phone</label>
-                                        <input type="text" class="form-control" id="phoneNumberUser" th:field="*{phoneNumberUser}" pattern="\d{11}" maxlength="11" placeholder="89999999999" required>
+                                        <input type="text" class="form-control" id="phoneNumberUser" name="phoneNumberUser" pattern="\d{11}" maxlength="11" placeholder="89999999999" required>
                                     </div>
                                 </div>
                                 <div class="form-row">
                                     <div class="form-group col-md-5">
                                         <label for="password">Password</label>
-                                        <input type="password" class="form-control" id="password" th:field="*{password}" required>
+                                        <input type="password" class="form-control" id="password" name="password" required>
                                     </div>
                                 </div>
                                 <div class="form-row">
@@ -187,102 +151,46 @@
                 </div>
 
                 <!-- Панель USER (видна всем) -->
-                <div sec:authorize="hasAuthority('ADMIN')"
-                     class="tab-pane fade"
-                     id="list-user"
-                     role="tabpanel">
+                <div class="tab-pane fade" id="list-user" role="tabpanel">
                     <p class="h1">User information page</p>
-                    <div class="tab-content">
-                        <div class="tab-pane fade show active">
-                            <table class="table table-striped bg-white">
-                                <thead>
-                                <tr>
-                                    <th scope="col" class="bg-light" colspan="7">About current user</th>
-                                </tr>
-                                <tr>
-                                    <th scope="col">ID</th>
-                                    <th scope="col">First Name</th>
-                                    <th scope="col">Last Name</th>
-                                    <th scope="col">Email</th>
-                                    <th scope="col">Phone</th>
-                                    <th scope="col">Age</th>
-                                    <th scope="col">Role</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr th:each="user : ${listUser}" th:if="${user.email == #authentication.name}">
-                                    <td th:text="${user.id}">1</td>
-                                    <td th:text="${user.firstNameUser}">First Name</td>
-                                    <td th:text="${user.secondNameUser}">Last Name</td>
-                                    <td th:text="${user.email}">Email</td>
-                                    <td th:text="${user.phoneNumberUser}">Phone</td>
-                                    <td th:text="${user.age}">Age</td>
-                                    <td>
-                                        <span th:each="role : ${user.roles}" th:text="${role.name} + ' '"></span>
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+                    <table class="table table-striped bg-white mt-3">
+                        <thead>
+                        <tr>
+                            <th scope="col" class="bg-light" colspan="7">About current user</th>
+                        </tr>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">First Name</th>
+                            <th scope="col">Last Name</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Phone</th>
+                            <th scope="col">Age</th>
+                            <th scope="col">Role</th>
+                        </tr>
+                        </thead>
+                        <tbody id="currentUserTableBody">
+                        <tr>
+                            <td colspan="7" class="text-center">Loading user data...</td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
-
-                <!-- Для обычных пользователей (без ADMIN) показываем панель USER как активную -->
-                <div sec:authorize="!hasAuthority('ADMIN')"
-                     class="tab-pane fade show active"
-                     id="list-user"
-                     role="tabpanel">
-                    <p class="h1">User information page</p>
-                    <div class="tab-content">
-                        <div class="tab-pane fade show active">
-                            <table class="table table-striped bg-white">
-                                <thead>
-                                <tr>
-                                    <th scope="col" class="bg-light" colspan="7">About current user</th>
-                                </tr>
-                                <tr>
-                                    <th scope="col">ID</th>
-                                    <th scope="col">First Name</th>
-                                    <th scope="col">Last Name</th>
-                                    <th scope="col">Email</th>
-                                    <th scope="col">Phone</th>
-                                    <th scope="col">Age</th>
-                                    <th scope="col">Role</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr th:each="user : ${listUser}" th:if="${user.email == #authentication.name}">
-                                    <td th:text="${user.id}">1</td>
-                                    <td th:text="${user.firstNameUser}">First Name</td>
-                                    <td th:text="${user.secondNameUser}">Last Name</td>
-                                    <td th:text="${user.email}">Email</td>
-                                    <td th:text="${user.phoneNumberUser}">Phone</td>
-                                    <td th:text="${user.age}">Age</td>
-                                    <td>
-                                        <span th:each="role : ${user.roles}" th:text="${role.name} + ' '"></span>
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
+             </div>
         </div>
     </div>
 </div>
 
 <!-- Modal for Edit User -->
-<div sec:authorize="hasAuthority('ADMIN')" class="modal fade" id="editUserModal" tabindex="-1" role="dialog">
+<div class="modal fade admin-only" id="editUserModal" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Edit user</h5>
                 <button type="button" class="close" data-dismiss="modal">
-                    <span>&times;</span>
+                    <span>&times</span>
                 </button>
             </div>
-            <form id="editUserForm" th:action="@{/admin/add}" method="post">
+            <form id="editUserForm">
                 <div class="modal-body">
                     <input type="hidden" id="editUserId" name="id">
 
@@ -348,7 +256,7 @@
 </div>
 
 <!-- Modal for Delete User -->
-<div sec:authorize="hasAuthority('ADMIN')" class="modal fade" id="deleteUserModal" tabindex="-1" role="dialog">
+<div class="modal fade admin-only" id="deleteUserModal" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -417,52 +325,8 @@
         integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM"
         crossorigin="anonymous"></script>
 
-<script>
-    $(document).ready(function() {
-        // Edit button handler
-        $('.edit-btn').on('click', function() {
-            $('#editUserId').val($(this).data('user-id'));
-            $('#displayUserId').val($(this).data('user-id'));
-            $('#editEmail').val($(this).data('email'));
-            $('#editFirstNameUser').val($(this).data('firstname'));
-            $('#editSecondNameUser').val($(this).data('lastname'));
-            $('#editPhoneNumberUser').val($(this).data('phone'));
-            $('#editAge').val($(this).data('age'));
-            $('#editPassword').val('');
+<script src="/js/admin.js"></script>
 
-            $('#editRoleAdmin').prop('checked', false);
-            $('#editRoleUser').prop('checked', false);
 
-            var roles = $(this).data('roles');
-            if (roles) {
-                var rolesStr = roles.toString();
-                if (rolesStr.includes('ADMIN')) {
-                    $('#editRoleAdmin').prop('checked', true);
-                }
-                if (rolesStr.includes('USER')) {
-                    $('#editRoleUser').prop('checked', true);
-                }
-            }
-        });
-
-        // Delete button handler
-        $('.delete-btn').on('click', function() {
-            var userId = $(this).data('user-id');
-            $('#deleteUserId').val(userId);
-            $('#deleteDisplayUserId').val(userId);
-            $('#deleteEmail').val($(this).data('email'));
-            $('#deleteFirstName').val($(this).data('firstname'));
-            $('#deleteLastName').val($(this).data('lastname'));
-            $('#deletePhone').val($(this).data('phone'));
-            $('#deleteAge').val($(this).data('age'));
-
-            var roles = $(this).data('roles');
-            var rolesStr = roles ? roles.toString().replace(/ROLE_/g, '') : '';
-            $('#deleteRoles').val(rolesStr);
-
-            $('#confirmDeleteBtn').attr('href', '/admin/remove?id=' + userId);
-        });
-    });
-</script>
 </body>
 </html>
