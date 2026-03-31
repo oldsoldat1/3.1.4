@@ -59,18 +59,15 @@ public class UserRestController {
 
             user.setId(id);
 
-            // Обработка пароля
             if (user.getPassword() != null && !user.getPassword().isEmpty()) {
                 user.setPassword(passwordEncoder.encode(user.getPassword()));
             } else {
                 user.setPassword(existingUser.getPassword());
             }
 
-            // Обработка ролей - загружаем существующие роли из базы
             if (user.getRoles() != null && !user.getRoles().isEmpty()) {
                 Set<Role> managedRoles = new HashSet<>();
                 for (Role role : user.getRoles()) {
-                    // Ищем роль по имени
                     Role existingRole = userServices.findRoleByName(role.getName());
                     if (existingRole != null) {
                         managedRoles.add(existingRole);
@@ -127,7 +124,6 @@ public class UserRestController {
                 user.setPassword(passwordEncoder.encode(user.getPassword()));
             }
 
-            // Обработка ролей - загружаем существующие роли из базы
             if (user.getRoles() != null && !user.getRoles().isEmpty()) {
                 Set<Role> managedRoles = new HashSet<>();
                 for (Role role : user.getRoles()) {

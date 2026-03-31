@@ -1,16 +1,17 @@
-// admin.js - исправленная версия
 
+//загрузка страницы
 $(document).ready(function() {
     console.log("Admin page loaded - fetching user data...");
 
-    loadCurrentUser();
-    setupEventHandlers();
+    loadCurrentUser();      //загрузка пользователей
+    setupEventHandlers();   //обработчик событий
 });
 
+//загрузка текущего пользователя
 function loadCurrentUser() {
     fetch('/api/user', {
         method: 'GET',
-        credentials: 'include',
+        credentials: 'include',     //отправка cookies
         headers: {
             'Content-Type': 'application/json'
         }
@@ -23,8 +24,8 @@ function loadCurrentUser() {
         })
         .then(user => {
             console.log("User data received:", user);
-            displayUserInfo(user);
-            manageVisibilityByRoles(user);
+            displayUserInfo(user);              //показываем пользователя в NavBar
+            manageVisibilityByRoles(user);      //показываем/скрываем вкладки
 
             // После определения ролей, загружаем соответствующие данные
             const isAdmin = user.roles && user.roles.some(role => role.name === 'ADMIN');
@@ -48,7 +49,7 @@ function loadCurrentUser() {
             }
         });
 }
-
+//показываем пользователя в навбаре
 function displayUserInfo(user) {
     const usernameSpan = document.getElementById('currentUsername');
     if (usernameSpan) {
@@ -74,7 +75,7 @@ function displayUserInfo(user) {
         lastName: user.secondNameUser
     });
 }
-
+//управление видимостью
 function manageVisibilityByRoles(user) {
     const isAdmin = user.roles && user.roles.some(role => role.name === 'ADMIN');
 
